@@ -1,0 +1,7 @@
+model,rate,mentions,clean_recall_pct,random_10_recall_pct,human_10_recall_pct,recovered_vs_random_10,lost_vs_random_10
+BERT,5,56.0,63.69,58.93,64.29,3.67,0.67
+BERT,10,120.0,62.78,60.28,65.83,8.67,2.0
+BERT,20,238.0,66.67,66.67,70.45,14.33,5.33
+BioBERT,5,56.0,69.05,71.43,70.83,1.67,2.0
+BioBERT,10,120.0,73.61,76.94,76.39,1.67,2.33
+BioBERT,20,238.0,72.27,77.59,75.77,5.33,9.67

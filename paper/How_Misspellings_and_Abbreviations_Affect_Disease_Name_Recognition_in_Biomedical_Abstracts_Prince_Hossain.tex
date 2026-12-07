@@ -1,0 +1,216 @@
+\documentclass[11pt]{article}
+\usepackage[preprint]{acl}
+\usepackage{times}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype,graphicx,booktabs,balance}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\hypersetup{pdftitle={How Misspellings and Abbreviations Affect Disease Name Recognition in Biomedical Abstracts},pdfauthor={Prince Hossain},pdfsubject={Controlled experiments in biomedical named entity recognition}}
+\title{How Misspellings and Abbreviations Affect\\Disease Name Recognition in Biomedical Abstracts}
+\author{Prince Hossain\\DATASCI 266, Natural Language Processing\\{\normalfont\small\ttfamily prince\_hossain@berkeley.edu}}
+\begin{document}
+\maketitle
+\begin{abstract}
+BERT and BioBERT were trained on the NCBI Disease Corpus with clean text alone, random typos, or human-informed typos. To make the human-informed typos, the script used misspellings people had made in health questions, such as “sydrome” for “syndrome.” When it had no example for a word, it replaced one letter with the letter on a nearby key. On test abstracts with typos made the same way, human-informed training raised exact-match F1 over clean training by 0.65 points for BERT and 0.48 for BioBERT. Against random-error training, the average gains across three seeds were 0.13 and 0.42 points. At the 10\% test rate, only 120 of 960 disease mentions contained a typo. On those names, human-informed BERT had 5.56 percentage points higher recall than random-trained BERT. BioBERT showed no comparable gain. Replacing 15 full names with abbreviations roughly halved recognition. Thirteen substitutions changed \emph{cancer} to \emph{CA}, which the models recognized in some passages and missed in others.
+\end{abstract}
+
+\section{Introduction}
+A reader may recognize “diabtes” as “diabetes,” but a medical named entity recognition (NER) model may miss the disease mention. Even a perfectly spelled name can be partly lost. If the model marks only “diabetes” in “type 2 diabetes,” a search index keeps the disease and loses the type. The model's task is to mark the full name, from the first word to the last.
+
+Does it matter how the training typos are made? A comparison with clean training alone leaves open the possibility that any small change to a word would help. Here, BERT and BioBERT were each trained on clean text alone, clean text plus random typos, or clean text plus human-informed typos. The two typo conditions changed the same words by the same number of letter edits. All three used the same abstracts and number of training steps.
+
+The main test scored all 960 disease mentions in the abstracts, including names that kept their original spelling. The first follow-up counted how often each model found the names that actually contained a typo. The second asked whether a model could still recognize a disease after the full name was replaced by an abbreviation. Each of 15 mentions appeared both ways, with the same words around it.
+
+\section{Related Work}
+\citet{namysl2020nat} studied two ways to train sequence taggers on noisy text. One mixes clean and altered examples. The other encourages similar representations of the two versions. \citet{lee2022typo} took a different approach. Correcting typos before NER improved scores on both the NCBI Disease Corpus and medical records, although the gains differed. In the experiment here, the tagger reads the altered text directly. Matching the location and size of the edits makes it possible to compare the two ways of producing a misspelling.
+
+BERT can learn to label each word by adding a classifier and fine-tuning the model \citep{devlin2019bert}. BioBERT started from BERT and received additional training on biomedical literature. Its authors reported better results on biomedical extraction tasks \citep{lee2020biobert}. In this experiment, both models learned to recognize disease names from the same labeled abstracts. The difference was what they had read before that training began.
+
+\section{Experimental Design}
+\subsection{Data and labels}
+The NCBI Disease Corpus marks disease mentions and assigns them concept identifiers in PubMed abstracts \citep{dogan2014ncbi}. This task used the span boundaries and grouped all disease subtypes into one class. Removing one exact duplicate left 592 training abstracts with 5,134 mentions. The development and test splits each contained 100 abstracts, with 787 and 960 mentions, respectively. Documents stayed in their original splits. Every run trained for the same number of steps, so the development set was never used to choose when to stop.
+
+The labels marked where a disease mention began, which words continued it, and which words fell outside it. Two training annotations stopped one letter early and were extended to the word boundary. For a third annotation, the quotation marks in the label and the abstract differed. The wording and positions in the original abstract were used. Converting the word labels back to character positions reproduced the corrected training spans and every original development and test span.
+
+\subsection{Two ways to change the same word}
+CSpell lists misspellings from consumer health questions alongside their corrections \citep{lu2019cspell}. The script used a listed misspelling when one was available for the split. Otherwise it simulated a typing mistake. For example, “ovarian” became “ovaroan” because \emph{o} is the key just to the right of \emph{i} on a QWERTY keyboard. Only standalone words with at least five letters in lowercase or title case were eligible. Short acronyms and strings containing digits kept their spelling. Recorded errors differed by one or two letter edits. Swapping adjacent letters counted as one.
+
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{figures/matched_edits.pdf}
+\caption{In training abstract 1301146, both scripts changed the last word of \emph{fragile X syndrome}. The random version swapped the last two letters. The CSpell version dropped the first \emph{n}. All three words still belonged to the disease name.}
+\label{fig:design}
+\end{figure}
+
+The random script edited the same words. It could insert, delete, or replace a letter, or swap two adjacent letters. In Figure~\ref{fig:design}, the two scripts make different mistakes that each take one edit. Matching the positions kept the number of edits inside and outside disease names equal across conditions. Within each split, repeated edits to a word used the same misspelling. All three seeds shared those edits. Each misspelled form belonged to one split. A check confirmed that no development or test misspelling appeared in training.
+
+At the 10\% training rate, 5,511 of 55,108 eligible word occurrences changed. Only 179 edits (3.2\%) came from CSpell, across 38 distinct spelling pairs. For the other 5,332 edits, the script replaced a letter with one next to it on the keyboard. Of the 5,511 edits, 756 fell within disease names and 4,755 in the surrounding text.
+
+\begin{table*}[t]
+\centering\normalsize
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrr@{}}
+\toprule
+& & \multicolumn{3}{c}{\textbf{Test text}}\\
+\cmidrule(l){3-5}
+\textbf{Model} & \textbf{Training text} & \textbf{Clean} & \textbf{Random typos} & \textbf{Human-informed typos}\\
+\midrule
+BERT & Clean only & $83.66 \pm 0.97$ & $81.03 \pm 0.95$ & $80.75 \pm 0.90$ \\
+ & Random & $83.05 \pm 1.48$ & $81.50 \pm 1.48$ & $81.27 \pm 1.28$ \\
+ & Human-informed & $83.84 \pm 0.69$ & $81.67 \pm 0.29$ & $81.40 \pm 0.18$ \\
+\addlinespace[3pt]
+BioBERT & Clean only & $87.57 \pm 0.72$ & $86.21 \pm 0.07$ & $86.06 \pm 0.51$ \\
+ & Random & $86.89 \pm 0.96$ & $86.06 \pm 0.50$ & $86.11 \pm 0.85$ \\
+ & Human-informed & $87.25 \pm 0.54$ & $86.38 \pm 0.29$ & $86.53 \pm 0.48$ \\
+\bottomrule
+\end{tabular*}
+\caption{Exact-match disease F1 by training condition and test text. Values are means $\pm$ sample standard deviations across three seeds. For each seed, each typo column gives equal weight to the 5\%, 10\%, and 20\% test rates. The rightmost column reports the primary outcome.}
+\label{tab:main}
+\end{table*}
+
+\subsection{Models and controls}
+BERT-base-cased and BioBERT-base-cased v1.1 shared a cased WordPiece tokenizer. Each received a new three-label classifier. In the clean condition, every training window appeared twice with its original spelling. The random and human-informed conditions used one clean copy and one copy from text with edits to 10\% of eligible words. Duplicating the clean examples kept the number of examples and optimizer updates equal across conditions.
+
+Each abstract was divided into passages small enough for the model to read. A passage ended at a word boundary and contained at most 256 subword tokens, including special tokens. It covered the same words in every version of the abstract, even if a typo caused the tokenizer to break a word into more pieces. Only the first piece of a word contributed to its training loss. Predictions from each passage were put back in document order before scoring. Training used AdamW, a learning rate of $2\times10^{-5}$, weight decay of 0.01, and an effective batch size of 16. Each run completed three epochs, or 396 updates. Training each model in each condition with seeds 42, 43, and 44 gave 18 runs in all.
+
+\subsection{Evaluation}
+Every run was tested on the original abstracts and on six versions with typos. For each of the two ways of making typos, the script changed about 5\%, 10\%, or 20\% of eligible words. The higher rates kept the errors from the lower rates and added more. These percentages set the difficulty of the tests. The study did not measure how often people make typos. To count as a match, a prediction had to start and end on the same words as the labeled disease name. Precision is the fraction of names marked by the model that matched the labels. Recall is the fraction of labeled names the model found. F1 combines the two using their harmonic mean. All three scores use counts across the test set.
+
+The main comparison used F1 on test abstracts with human-informed typos. For each seed, the F1 scores at 5\%, 10\%, and 20\% were averaged. Table~\ref{tab:main} reports the mean across seeds. Its clean column shows how each training condition performed on the original abstracts. The proposal required human-informed training to beat both controls on human-informed typos, with at most a one-point drop in clean F1 relative to clean training. All differences use unrounded scores on a 0--100 scale.
+
+
+
+\section{Results}
+\subsection{Overall performance on misspelled text}
+Both models met the proposal's criteria (Table~\ref{tab:main}). On human-informed test text, BERT scored 80.75 after clean training, 81.27 after random-error training, and 81.40 after human-informed training. Random edits alone accounted for most of the 0.65-point improvement over clean training. For BioBERT, the scores were 86.06, 86.11, and 86.53, respectively. Human-informed training gained 0.48 points over clean training and 0.42 over random training. On clean abstracts, human-informed training raised BERT's F1 by 0.17 points and lowered BioBERT's by 0.32 relative to clean training. BioBERT's 0.32-point drop stayed within the one point allowed by the proposal.
+
+The advantage varied by seed. For seeds 42, 43, and 44, the F1 differences between human-informed and random training were $-0.91$, $+1.28$, and $+0.02$ for BERT. BioBERT's were $+0.19$, $+1.07$, and $+0.01$. An exploratory two-sided paired sign-flip test gave $p=0.75$ for BERT and $p=0.25$ for BioBERT. If either sign is equally likely under the null, three pairs allow just eight sign assignments. The smallest possible two-sided $p$ value is 0.25. Even BioBERT's three positive differences offer limited evidence of a repeatable advantage in overall F1.
+
+Switching from BERT to BioBERT made a bigger difference than switching the type of training typo. Clean-trained BioBERT scored 86.06 on human-informed test text, 4.65 points above BERT's best average. BERT's ranking also varied by test rate. At 20\% human-informed typos, random-error training scored 79.67 and human-informed training scored 79.58. Appendix~\ref{app:metrics} gives the results at each rate.
+
+\subsection{Recall on directly edited disease names}
+At the 10\% human-informed test rate, only 120 of 960 disease mentions contained an edited word. The other 840 kept their original spelling, although the surrounding text could change. Whole-abstract F1 includes both groups. The first follow-up counted exact matches only among the names that contained a typo at each rate. Every word in the name had to be marked correctly.
+
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{figures/paired_recall.pdf}
+\caption{Difference in recall on directly edited disease names, in percentage points. Positive values favor human-informed over random training. The 5\%, 10\%, and 20\% test rates contain 56, 120, and 238 edited mentions. Bars give exploratory 95\% paired document-bootstrap intervals for the three fixed seeds.}
+\label{fig:recall}
+\end{figure}
+
+At all three rates and for each seed, BERT found more edited names after human-informed training than after random training. At 10\%, mean recall was 65.83\% versus 60.28\%. The net gains across seeds were eight, seven, and five matches out of 120. At seed 42, human-informed BERT recovered ten full names that random-trained BERT missed or marked only in part. Random-trained BERT alone found two others.
+
+The mean recall gain was 5.56 percentage points (95\% interval 2.51 to 9.04, Figure~\ref{fig:recall}). A paired bootstrap estimated how much this gain depended on which abstracts were tested \citep{koehn2004}. Each of 20,000 samples contained 100 abstracts drawn with replacement. Each abstract kept its predictions from both training conditions and all three seeds. Only the sample of abstracts varied. These exploratory intervals have no adjustment for multiple comparisons.
+
+On those same 120 names at the 10\% rate, BioBERT's recall was 76.39\% with human-informed training and 76.94\% with random training, a difference of $-0.56$ percentage points (95\% interval $-2.65$ to $+1.45$). Random training had the higher mean at every rate, but each interval included zero. Both conditions faced identical mentions within a rate. Higher rates added other names to the comparison.
+
+The 20\% test illustrates how a model can recover more misspelled names and still score lower overall. Compared with random training, human-informed BERT recovered a net nine additional edited mentions per seed on average. But it also marked an average of 16.33 more spans that did not match a labeled disease name. Its overall F1 fell by 0.08 points. BioBERT made a different set of errors. Human-informed training recovered 4.33 fewer edited mentions than random training, yet it recovered 7.33 more mentions with intact spelling and produced 6.67 fewer false positives. Together those changes raised overall F1 by 0.46 points.
+
+Boundary mistakes explain why a word-level score can be misleading. At the 20\% rate, one abstract spelled \emph{Pendred syndrome} as “Psndred syndrom.” At seed 42, random-trained BioBERT marked both words. Human-informed BioBERT marked only “Psndred.” In another abstract, both marked the same misspelling in full. The comparison went the other way for “disordrr of glycoproteih metabolism.” The random-trained model stopped after “of,” while the human-informed model found all four words. Only the model that marked all four words earned credit for that mention.
+
+\subsection{Recognizing a disease by its abbreviation}
+A typo usually leaves much of a name on the page. An abbreviation can leave only two letters. None of the training conditions deliberately introduced abbreviations, and the spelling rules left short uppercase strings alone. The follow-up drew abbreviations from the Clinical Abbreviation Sense Inventory (CASI), which documents their meanings in clinical notes \citep{moon2014casi}.
+
+Four disease names in the training set matched an uppercase abbreviation in CASI. The list was fixed before the test abstracts were checked. Cases were skipped if the abbreviation already appeared in parentheses immediately after the full name. Across 13 abstracts, 15 mentions qualified. Thirteen were \emph{cancer} (CA), one was \emph{adrenoleukodystrophy} (ALD), and one was \emph{diabetes mellitus} (DM). The fourth name had no eligible test mention. Each tagger saw two copies of a passage centered on the target. Only the full name or its abbreviation differed. Each copy earned credit if the tagger marked the target exactly. Expanding the abbreviation was outside the task.
+
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{figures/abbreviation.pdf}
+\caption{Exact matches before and after abbreviation for the same 15 mentions, averaged over three seeds. Thirteen substitutions replace \emph{cancer} with \emph{CA}. Within a single run, gaining or losing one mention changes recall by 6.67 percentage points.}
+\label{fig:abbrev}
+\end{figure}
+
+BERT trained on clean text found an average of 14.00 full names out of 15. After abbreviation, it found 7.00. Clean-trained BioBERT went from 14.00 to 7.33 (Figure~\ref{fig:abbrev}). Training on typos made little difference on these passages. BERT found 6.67 abbreviations after random training and 7.00 after human-informed training. BioBERT found 7.67 under either condition. Nine fine-tuned checkpoints were unavailable for this follow-up, so those models were retrained with the original settings and seeds. The spelling results came from the original runs.
+
+Across the 18 runs there were 129 losses. Each time, a tagger found the full name in a passage and then missed its abbreviation in the paired version. Changing \emph{cancer} to \emph{CA} accounted for 127 of those losses. Nine predictions went the other way, all for \emph{CA}. These counts reflect repeated predictions on the same 15 targets. Of the 13 \emph{CA} passages, two retained an exact match in every run, and three lost it in every run. All 18 recognized the target in “risk of CA, especially lymphoid neoplasias.” All missed it in “at increased CA risk.” Every run found the single ALD target in both forms. For DM, 17 runs found the full name, and 15 found the abbreviation.
+
+\balance
+In the clean training abstracts, uppercase \emph{CA} appeared three times, always outside an annotated disease. By comparison, 114 of 116 ALD tokens and 120 of 146 DM tokens appeared inside disease names. One test abstract already used \emph{CA} for carbonic anhydrase. Replacing \emph{cancer} with the same letters gave that abbreviation two possible meanings in one passage. During fine-tuning, neither model saw an uppercase \emph{CA} labeled as part of a disease name. What either model learned about \emph{CA} during pretraining remains unknown.
+
+\section{Limitations and Future Work}
+Only 48 of the 5,511 human-informed training edits put a misspelling from CSpell inside a disease name. At the 10\% test rate, CSpell supplied only 16 of 126 edited words inside disease mentions. More seeds could show how much the scores vary across runs, but every run would still mix recorded and simulated mistakes. To measure how much the recorded errors helped, a follow-up could select disease words for which CSpell has a misspelling. Each word could then be tested with its CSpell spelling, a typo made with a nearby key, and a random typo at the same edit distance. Reporting how many words and abstracts qualify would show how much of the corpus the test covers.
+
+A second test could change only disease names in one copy of an abstract and only the words around them in another. Comparing each copy with the original would show whether a tagger missed a name because its spelling changed or because its context did. Repeating that comparison with different typos and training seeds would show how much the result depends on the spellings, the runs, and the abstracts sampled. The smallest F1 difference worth detecting should be chosen in advance.
+
+The abbreviations came from clinical notes, but the test passages came from published abstracts. A clinician who writes \emph{CA} chooses both the abbreviation and the words around it. A clinical evaluation could sample notes by patient and document, mark disease boundaries, and record what each short form means in context. Examples with competing meanings would matter. A tagger that labels every \emph{CA} as cancer could recover many substitutions here and still make false predictions wherever the abbreviation means something else.
+
+\section{Conclusion}
+With the location and size of each edit held fixed, human-informed training gained less than half an F1 point over random training for either model. At the 10\% test rate, BERT trained on human-informed typos found more of the 120 misspelled disease names in every seed. BioBERT scored higher overall, and part of its small gain came from recognizing names with intact spelling. Training on typos helped little when a disease name was replaced by its abbreviation. Taggers that found nearly every full name recognized roughly half the targets after abbreviation. Most losses involved \emph{CA}. A test on notes in which clinicians actually wrote \emph{CA} could show whether those losses also occur in clinical practice.
+
+\clearpage
+\balance
+\section*{Acknowledgments}
+\noindent Import Python libraries and load the training, development, and test splits of the NCBI Disease Corpus, ChatGPT, OpenAI, 12/6/26, conversation not publicly available.\par\smallskip
+
+\noindent Debug tokenizer and checkpoint loading errors in Google Colab, ChatGPT, OpenAI, 12/6/26, conversation not publicly available.\par\smallskip
+
+\noindent Refactor the experiment code, ChatGPT, OpenAI, 12/6/26, conversation not publicly available.\par\smallskip
+
+\noindent Proofread and edit the paper, ChatGPT, OpenAI, 12/6/26, conversation not publicly available.\par\smallskip
+
+\noindent Format the paper in ACL style, ChatGPT, OpenAI, 12/6/26, conversation not publicly available.
+
+\bibliography{references}
+\clearpage
+\nobalance
+\appendix
+\onecolumn
+\section{Evaluation Details}
+\label{app:metrics}
+\begin{table}[!ht]
+\centering\small
+\begin{tabular}{@{}ll rrr rrr rrr@{}}
+\toprule
+\multicolumn{2}{@{}l}{Test text} & \multicolumn{3}{c}{Clean-only training} & \multicolumn{3}{c}{Random training} & \multicolumn{3}{c}{Human-informed training}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(l){9-11}
+Generator & Rate & P & R & F1 & P & R & F1 & P & R & F1\\
+\midrule
+\multicolumn{11}{@{}l}{\textbf{BERT}}\\
+Clean & 0\% & 81.00 & 86.53 & 83.66 & 80.96 & 85.24 & 83.05 & 81.60 & 86.22 & 83.84 \\
+Random & 5\% & 80.35 & 85.14 & 82.66 & 81.39 & 84.17 & 82.75 & 81.12 & 84.93 & 82.97 \\
+ & 10\% & 79.63 & 83.82 & 81.66 & 80.29 & 82.67 & 81.46 & 80.10 & 83.85 & 81.92 \\
+ & 20\% & 76.92 & 80.69 & 78.75 & 79.30 & 81.28 & 80.27 & 78.17 & 82.19 & 80.11 \\
+Human-informed & 5\% & 79.87 & 84.97 & 82.33 & 81.06 & 84.31 & 82.65 & 81.04 & 85.10 & 83.01 \\
+ & 10\% & 78.99 & 83.44 & 81.14 & 80.04 & 83.02 & 81.50 & 79.42 & 83.96 & 81.62 \\
+ & 20\% & 76.84 & 80.83 & 78.78 & 78.47 & 80.90 & 79.67 & 77.43 & 81.88 & 79.58 \\
+\midrule
+\multicolumn{11}{@{}l}{\textbf{BioBERT}}\\
+Clean & 0\% & 85.98 & 89.24 & 87.57 & 84.84 & 89.06 & 86.89 & 84.92 & 89.72 & 87.25 \\
+Random & 5\% & 86.08 & 88.23 & 87.13 & 84.62 & 88.33 & 86.43 & 84.70 & 88.99 & 86.79 \\
+ & 10\% & 85.48 & 87.12 & 86.28 & 84.42 & 87.95 & 86.14 & 84.79 & 88.47 & 86.59 \\
+ & 20\% & 84.91 & 85.59 & 85.23 & 83.98 & 87.29 & 85.60 & 84.33 & 87.26 & 85.77 \\
+Human-informed & 5\% & 85.54 & 87.85 & 86.66 & 85.11 & 88.40 & 86.72 & 85.02 & 89.24 & 87.07 \\
+ & 10\% & 85.60 & 87.29 & 86.42 & 85.00 & 88.02 & 86.48 & 85.15 & 88.78 & 86.93 \\
+ & 20\% & 84.78 & 85.42 & 85.08 & 83.49 & 86.88 & 85.14 & 84.07 & 87.19 & 85.60 \\
+\bottomrule\end{tabular}
+\caption{Mean exact-match precision (P), recall (R), and F1 across three seeds on a 0--100 scale. Each condition uses the same 100 abstracts and 960 gold mentions. At the three test rates, each generator changed 495, 991, or 1,983 of the 9,919 eligible words.}
+\label{tab:rates}
+\end{table}
+\begin{table}[!ht]
+\centering\small
+\begin{tabular}{@{}lrr rrr@{}}
+\toprule & & & \multicolumn{3}{c}{Training condition}\\
+\cmidrule(l){4-6}
+Model & Test rate & Edited mentions & Clean only & Random & Human-informed\\\midrule
+BERT & 5\% & 56 & 63.69 & 58.93 & 64.29 \\
+ & 10\% & 120 & 62.78 & 60.28 & 65.83 \\
+ & 20\% & 238 & 66.67 & 66.67 & 70.45 \\
+\addlinespace[3pt]
+BioBERT & 5\% & 56 & 69.05 & 71.43 & 70.83 \\
+ & 10\% & 120 & 73.61 & 76.94 & 76.39 \\
+ & 20\% & 238 & 72.27 & 77.59 & 75.77 \\
+\bottomrule\end{tabular}
+\caption{Exact-match recall (\%) for disease mentions with at least one human-informed test edit. Within each row, all three training conditions were scored on the same mentions.}
+\end{table}
+\begin{table}[!ht]
+\centering\small
+\begin{tabular}{@{}llrrrr@{}}
+\toprule Model & Training & Full names found & Abbreviations found & Lost & Gained\\\midrule
+BERT & Clean only & 14.00 & 7.00 & 7.00 & 0.00 \\
+ & Random & 13.33 & 6.67 & 7.00 & 0.33 \\
+ & Human-informed & 13.67 & 7.00 & 7.00 & 0.33 \\
+\addlinespace[3pt]
+BioBERT & Clean only & 14.00 & 7.33 & 7.67 & 1.00 \\
+ & Random & 14.00 & 7.67 & 7.00 & 0.67 \\
+ & Human-informed & 14.33 & 7.67 & 7.33 & 0.67 \\
+\bottomrule\end{tabular}
+\caption{Mean counts across three seeds for the same 15 target mentions. A loss means the tagger found only the full name. A gain means it found only the abbreviation. Counts are rounded after averaging.}
+\end{table}
+\end{document}

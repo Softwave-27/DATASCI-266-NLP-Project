@@ -1,0 +1,16 @@
+.ipynb_checkpoints/
+__pycache__/
+.DS_Store
+data/raw/
+data/processed/
+results/final_ner_v1/*/model/
+results/recovered_ner_v1/
+*.safetensors
+pytorch_model*.bin
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.log
+paper/*.out

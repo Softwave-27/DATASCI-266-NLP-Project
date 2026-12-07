@@ -1,0 +1,33 @@
+# Experiment outputs and downloaded data
+/results/
+/data/raw/
+/data/processed/
+*.safetensors
+pytorch_model*.bin
+
+# Notebook and Python caches
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+
+# Temporary files and editor backups
+tmp/
+temp/
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+~$*
+.DS_Store
+Thumbs.db
+
+# LaTeX build files
+/paper/*.aux
+/paper/*.bbl
+/paper/*.blg
+/paper/*.fdb_latexmk
+/paper/*.fls
+/paper/*.log
+/paper/*.out
+/paper/*.synctex.gz

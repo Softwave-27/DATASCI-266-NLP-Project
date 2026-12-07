@@ -1,0 +1,79 @@
+[
+  {
+    "model": "BioBERT",
+    "condition": "human_10",
+    "seed": 44,
+    "updates": 396,
+    "test_view": "clean",
+    "precision": 0.84,
+    "recall": 0.896875,
+    "f1": 0.8675062972292191,
+    "support": 960
+  },
+  {
+    "model": "BioBERT",
+    "condition": "human_10",
+    "seed": 44,
+    "updates": 396,
+    "test_view": "human_05",
+    "precision": 0.8426745329400197,
+    "recall": 0.8927083333333333,
+    "f1": 0.8669701568032372,
+    "support": 960
+  },
+  {
+    "model": "BioBERT",
+    "condition": "human_10",
+    "seed": 44,
+    "updates": 396,
+    "test_view": "human_10",
+    "precision": 0.8459244532803181,
+    "recall": 0.8864583333333333,
+    "f1": 0.8657171922685656,
+    "support": 960
+  },
+  {
+    "model": "BioBERT",
+    "condition": "human_10",
+    "seed": 44,
+    "updates": 396,
+    "test_view": "human_20",
+    "precision": 0.8356573705179283,
+    "recall": 0.8739583333333333,
+    "f1": 0.8543788187372708,
+    "support": 960
+  },
+  {
+    "model": "BioBERT",
+    "condition": "human_10",
+    "seed": 44,
+    "updates": 396,
+    "test_view": "random_05",
+    "precision": 0.8413793103448276,
+    "recall": 0.8895833333333333,
+    "f1": 0.8648101265822785,
+    "support": 960
+  },
+  {
+    "model": "BioBERT",
+    "condition": "human_10",
+    "seed": 44,
+    "updates": 396,
+    "test_view": "random_10",
+    "precision": 0.8406374501992032,
+    "recall": 0.8791666666666667,
+    "f1": 0.8594704684317719,
+    "support": 960
+  },
+  {
+    "model": "BioBERT",
+    "condition": "human_10",
+    "seed": 44,
+    "updates": 396,
+    "test_view": "random_20",
+    "precision": 0.8433734939759037,
+    "recall": 0.875,
+    "f1": 0.8588957055214724,
+    "support": 960
+  }
+]

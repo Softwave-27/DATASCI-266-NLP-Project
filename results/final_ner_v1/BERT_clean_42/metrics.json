@@ -1,0 +1,79 @@
+[
+  {
+    "model": "BERT",
+    "condition": "clean",
+    "seed": 42,
+    "updates": 396,
+    "test_view": "clean",
+    "precision": 0.8132183908045977,
+    "recall": 0.884375,
+    "f1": 0.8473053892215568,
+    "support": 960
+  },
+  {
+    "model": "BERT",
+    "condition": "clean",
+    "seed": 42,
+    "updates": 396,
+    "test_view": "human_05",
+    "precision": 0.801923076923077,
+    "recall": 0.86875,
+    "f1": 0.834,
+    "support": 960
+  },
+  {
+    "model": "BERT",
+    "condition": "clean",
+    "seed": 42,
+    "updates": 396,
+    "test_view": "human_10",
+    "precision": 0.7922330097087379,
+    "recall": 0.85,
+    "f1": 0.8201005025125628,
+    "support": 960
+  },
+  {
+    "model": "BERT",
+    "condition": "clean",
+    "seed": 42,
+    "updates": 396,
+    "test_view": "human_20",
+    "precision": 0.7729044834307992,
+    "recall": 0.8260416666666667,
+    "f1": 0.798590130916415,
+    "support": 960
+  },
+  {
+    "model": "BERT",
+    "condition": "clean",
+    "seed": 42,
+    "updates": 396,
+    "test_view": "random_05",
+    "precision": 0.806949806949807,
+    "recall": 0.8708333333333333,
+    "f1": 0.8376753507014028,
+    "support": 960
+  },
+  {
+    "model": "BERT",
+    "condition": "clean",
+    "seed": 42,
+    "updates": 396,
+    "test_view": "random_10",
+    "precision": 0.7980487804878049,
+    "recall": 0.8520833333333333,
+    "f1": 0.8241813602015113,
+    "support": 960
+  },
+  {
+    "model": "BERT",
+    "condition": "clean",
+    "seed": 42,
+    "updates": 396,
+    "test_view": "random_20",
+    "precision": 0.7795275590551181,
+    "recall": 0.825,
+    "f1": 0.8016194331983806,
+    "support": 960
+  }
+]
